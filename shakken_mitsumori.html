@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>車検見積書システム</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap');
+
+  :root {
+    --ink: #1a1a2e;
+    --paper: #f8f5f0;
+    --accent: #c0392b;
+    --accent2: #2980b9;
+    --line: #d4c9b8;
+    --muted: #888;
+    --green: #27ae60;
+    --field-bg: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header .logo {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+  }
+  header .logo span { color: var(--accent); }
+  header .sub { font-size: 0.75rem; color: #aaa; letter-spacing: 0.1em; margin-top: 2px; }
+
+  /* ── Layout ── */
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── STEP card ── */
+  .step-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .step-header {
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    font-weight: 500;
+  }
+  .step-num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+  }
+  .step-body { padding: 24px 20px; }
+
+  /* ── Input grid ── */
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:600px){ .input-grid { grid-template-columns: 1fr; } }
+
+  label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.05em; }
+  input[type="text"], input[type="date"], input[type="number"], select, textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--field-bg);
+    padding: 9px 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 0.92rem;
+    color: var(--ink);
+    border-radius: 3px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent2); }
+
+  /* ── Generate button ── */
+  .btn-generate {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .btn-generate:hover { background: #a93226; }
+  .btn-generate:active { transform: scale(.98); }
+
+  /* ── Items table ── */
+  .items-section { margin-top: 20px; }
+  .items-header-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 80px;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    border-radius: 3px 3px 0 0;
+  }
+  .item-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 80px;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    background: #fff;
+    transition: background .15s;
+  }
+  .item-row:hover { background: #fdf8f4; }
+  .item-row input { border: none; background: transparent; padding: 4px 6px; font-size: 0.9rem; }
+  .item-row input:focus { border: 1px solid var(--accent2); background: #fff; border-radius: 2px; }
+  .item-row .amount-display { font-weight: 700; font-size: 0.95rem; text-align: right; }
+  .item-row .required-badge {
+    font-size: 0.65rem; background: #fee2e2; color: var(--accent);
+    padding: 1px 5px; border-radius: 10px; margin-left: 4px;
+  }
+  .item-row .optional-badge {
+    font-size: 0.65rem; background: #e8f4fd; color: var(--accent2);
+    padding: 1px 5px; border-radius: 10px; margin-left: 4px;
+  }
+  .btn-del {
+    background: none; border: 1px solid #e0c8c8; color: var(--accent);
+    border-radius: 3px; cursor: pointer; padding: 3px 8px; font-size: 0.8rem;
+    transition: background .15s;
+  }
+  .btn-del:hover { background: #fee2e2; }
+
+  .add-item-row { padding: 12px; background: #f8f5f0; border-radius: 0 0 3px 3px; }
+  .btn-add {
+    background: none; border: 1px dashed var(--line);
+    color: var(--muted); padding: 7px 14px; border-radius: 3px;
+    cursor: pointer; font-family: 'Noto Sans JP', sans-serif; font-size: 0.85rem;
+    transition: all .2s;
+  }
+  .btn-add:hover { border-color: var(--accent2); color: var(--accent2); background: #eaf4fb; }
+
+  /* ── Totals ── */
+  .totals-box {
+    background: var(--ink);
+    color: #fff;
+    border-radius: 3px;
+    padding: 20px 24px;
+    margin-top: 16px;
+  }
+  .totals-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .totals-row:last-child { border: none; }
+  .totals-row.grand { font-size: 1.3rem; font-weight: 700; padding-top: 12px; color: #ffd700; }
+
+  /* ── Action buttons ── */
+  .actions { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-pdf {
+    flex: 1; padding: 13px; border: none; border-radius: 3px;
+    font-family: 'Noto Sans JP', sans-serif; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.08em; transition: all .2s;
+    background: var(--green); color: #fff;
+  }
+  .btn-pdf:hover { background: #219a52; }
+  .btn-reset {
+    padding: 13px 20px; border: 1px solid var(--line); border-radius: 3px;
+    background: #fff; font-family: 'Noto Sans JP', sans-serif; font-size: 0.9rem;
+    cursor: pointer; color: var(--muted); transition: all .2s;
+  }
+  .btn-reset:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ── Note ── */
+  .note-field { margin-top: 16px; }
+  .note-field textarea { height: 70px; resize: vertical; font-size: 0.85rem; }
+
+  /* ── Info bar ── */
+  .info-bar {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; background: #eef6ff; border: 1px solid #bee3f8;
+    border-radius: 3px; margin-bottom: 20px; font-size: 0.83rem; color: #2c5282;
+  }
+  .info-bar span::before { content: "✓ "; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--green); color: #fff;
+    padding: 12px 20px; border-radius: 4px;
+    font-size: 0.9rem; font-weight: 500;
+    opacity: 0; transform: translateY(10px);
+    transition: all .3s; pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  .section-title { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">車検<span>見積書</span>システム</div>
+    <div class="sub">SHAKEN MITSUMORI SYSTEM</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- INFO -->
+  <div class="info-bar">
+    <span>年式・車体番号を入力するだけで自動生成</span>
+    <span>費用は一般相場を自動入力</span>
+    <span>全項目あとから編集可能</span>
+    <span>PDF出力対応</span>
+  </div>
+
+  <!-- STEP 1: 基本情報入力 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      車両情報を入力
+    </div>
+    <div class="step-body">
+      <div class="input-grid">
+        <div>
+          <label>車体番号（車台番号）</label>
+          <input type="text" id="vin" placeholder="例：ZVW30-1234567" oninput="autoFill()">
+        </div>
+        <div>
+          <label>初年度登録年月（車検証記載）</label>
+          <input type="month" id="nenshi" onchange="updateTax()">
+        </div>
+        <div>
+          <label>車名・車種</label>
+          <input type="text" id="carname" placeholder="例：トヨタ プリウス">
+        </div>
+        <div>
+          <label>車両重量（車検証記載）</label>
+          <select id="juryo" onchange="updateTax()">
+            <option value="kei">軽自動車（一律）</option>
+            <option value="500">〜0.5t以下</option>
+            <option value="1000">〜1.0t以下</option>
+            <option value="1500" selected>〜1.5t以下</option>
+            <option value="2000">〜2.0t以下</option>
+            <option value="2500">〜2.5t以下</option>
+            <option value="3000">〜3.0t以下</option>
+          </select>
+        </div>
+        <div>
+          <label>エコカー減税区分</label>
+          <select id="ecocar" onchange="updateTax()">
+            <option value="none" selected>非該当（通常税率）</option>
+            <option value="eco_honnsoku">エコカー対象（本則税率・25%減）</option>
+            <option value="eco_50">エコカー対象（50%減）</option>
+            <option value="eco_free">免税（EV・PHEV・初回継続等）</option>
+          </select>
+        </div>
+        <div>
+          <label>車検有効期限（現在）</label>
+          <input type="date" id="current_exp">
+        </div>
+        <div>
+          <label>お客様名</label>
+          <input type="text" id="customer" placeholder="例：山田 太郎　様">
+        </div>
+        <div>
+          <label>見積日</label>
+          <input type="date" id="mitsumori_date">
+        </div>
+        <div>
+          <label>担当者名</label>
+          <input type="text" id="tanto" placeholder="例：鈴木 一郎">
+        </div>
+      </div>
+      <div style="margin-top:20px;">
+        <button class="btn-generate" onclick="generateEstimate()">▶ 見積書を生成する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: 見積内容（生成後に表示） -->
+  <div class="step-card" id="estimate-section" style="display:none;">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      見積内容を確認・編集
+    </div>
+    <div class="step-body">
+
+      <div class="section-title">法定費用（固定）</div>
+      <div id="legal-items"></div>
+
+      <div class="items-section" style="margin-top:20px;">
+        <div class="section-title">車検整備費用（編集可能）</div>
+        <div class="items-header-row">
+          <div>項目名</div>
+          <div>数量</div>
+          <div>単価（円）</div>
+          <div style="text-align:right;">金額</div>
+        </div>
+        <div id="service-items"></div>
+        <div class="add-item-row">
+          <button class="btn-add" onclick="addItem()">＋ 項目を追加する</button>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <div class="totals-box" id="totals-box">
+        <div class="totals-row"><span>法定費用 合計</span><span id="legal-total">¥0</span></div>
+        <div class="totals-row"><span>整備費用 合計</span><span id="service-total">¥0</span></div>
+        <div class="totals-row"><span>消費税（10%）</span><span id="tax-amount">¥0</span></div>
+        <div class="totals-row grand"><span>お見積総額</span><span id="grand-total">¥0</span></div>
+      </div>
+
+      <!-- Note -->
+      <div class="note-field">
+        <label>備考・メモ</label>
+        <textarea id="note" placeholder="例：タイヤ交換は別途お見積もり　／　エンジンオイル交換含む" oninput="updateTotals()"></textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn-pdf" onclick="exportPDF()">📄 PDFを出力する</button>
+        <button class="btn-reset" onclick="resetAll()">リセット</button>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div id="toast">PDFを生成しました！</div>
+
+<script>
+// ── State ──
+let legalItems = [];
+let serviceItems = [];
+
+// ── Auto-fill date fields on load ──
+window.onload = () => {
+  const today = new Date();
+  document.getElementById('mitsumori_date').value = today.toISOString().split('T')[0];
+  // Default exp: 2 years from today
+  const exp = new Date(today);
+  exp.setFullYear(exp.getFullYear() + 2);
+  document.getElementById('current_exp').value = exp.toISOString().split('T')[0];
+};
+
+// ── 初年度登録から車齢区分を自動判定 ──
+function getNenrei() {
+  const val = document.getElementById('nenshi').value; // "YYYY-MM"
+  if (!val) return 'normal';
+  const reg = new Date(val + '-01');
+  const now = new Date();
+  const years = (now.getFullYear() - reg.getFullYear()) +
+                (now.getMonth() - reg.getMonth()) / 12;
+  if (years >= 18) return 'old18';
+  if (years >= 13) return 'old13';
+  return 'normal';
+}
+
+// ── 重量税計算（車両重量×経過年数[自動]×エコカー区分、2年分） ──
+// 通常税率: 0.5tあたり年4,100円（13年未満）
+// 重課13-17年: 0.5tあたり年5,700円 / 重課18年以上: 6,300円
+// エコカー本則: 0.5tあたり年2,500円 / 50%減 / 免税
+// 軽: 年3,300円（通常）/ 4,100円（13-17年）/ 4,400円（18年以上）
+function getJidoTax() {
+  const juryo = document.getElementById('juryo').value;
+  const nenrei = getNenrei();
+  const ecocar = document.getElementById('ecocar').value;
+
+  if (ecocar === 'eco_free') return 0;
+
+  if (juryo === 'kei') {
+    if (ecocar === 'eco_honnsoku') return 5000;
+    if (ecocar === 'eco_50')       return 3300;
+    return { normal: 6600, old13: 8200, old18: 8800 }[nenrei];
+  }
+
+  const steps = { '500':1, '1000':2, '1500':3, '2000':4, '2500':5, '3000':6 }[juryo] || 3;
+
+  if (ecocar === 'eco_honnsoku') return 2500 * steps * 2;
+  if (ecocar === 'eco_50')       return Math.floor(4100 * steps * 2 * 0.5 / 100) * 100;
+
+  return { normal: 4100, old13: 5700, old18: 6300 }[nenrei] * steps * 2;
+}
+
+function updateTax() {
+  generateEstimate(true);
+}
+
+// ── Generate estimate ──
+function generateEstimate(silent = false) {
+  const vin = document.getElementById('vin').value.trim();
+  const nenshi = document.getElementById('nenshi').value;
+
+  if (!vin && !nenshi && !silent) {
+    alert('車体番号または初年度登録年月を入力してください。');
+    return;
+  }
+
+  // Legal fees
+  const jidoTax = getJidoTax();
+  const isKei = document.getElementById('juryo').value === 'kei';
+  const shaken = isKei ? 1800 : 1800;
+  const jibaiken = isKei ? 17540 : 17650;
+
+  const ecocar = document.getElementById('ecocar').value;
+  const nenrei = getNenrei();
+  const nenreiLabel = { normal:'13年未満', old13:'13〜17年(重課)', old18:'18年以上(重課)' }[nenrei];
+  const ecoLabel = { none:'通常税率', eco_honnsoku:'エコカー本則(25%減)', eco_50:'エコカー50%減', eco_free:'免税' }[ecocar];
+
+  legalItems = [
+    { name: '自動車重量税', amount: jidoTax, note: `${nenreiLabel}・${ecoLabel}` },
+    { name: '自賠責保険料（24ヶ月）', amount: jibaiken, note: '2年分' },
+    { name: '印紙・証紙代', amount: shaken, note: '検査手数料' },
+  ];
+
+  // Service items with typical prices
+  serviceItems = [
+    { name: '車検基本料（検査代行料）', qty: 1, unit: 15000 },
+    { name: 'エンジンオイル交換', qty: 1, unit: 4500 },
+    { name: 'オイルフィルター交換', qty: 1, unit: 1500 },
+    { name: 'ブレーキフルード交換', qty: 1, unit: 3500 },
+    { name: 'ブレーキ点検・調整', qty: 1, unit: 5000 },
+    { name: 'ライト・灯火類点検', qty: 1, unit: 2000 },
+    { name: 'ワイパーゴム交換（前2本）', qty: 2, unit: 1200 },
+    { name: '下回り洗浄・防錆処理', qty: 1, unit: 5500 },
+    { name: '点検整備料（24ヶ月点検）', qty: 1, unit: 12000 },
+    { name: '洗車・室内清掃', qty: 1, unit: 2000 },
+  ];
+
+  renderLegalItems();
+  renderServiceItems();
+  updateTotals();
+
+  document.getElementById('estimate-section').style.display = 'block';
+  if (!silent) {
+    document.getElementById('estimate-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// ── Render legal items ──
+function renderLegalItems() {
+  const vin = document.getElementById('vin').value.trim();
+  const juryoTaxRow = legalItems[0]; // 自動車重量税は必ず0番目
+  const el = document.getElementById('legal-items');
+  el.innerHTML = `
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; padding:10px 14px; background:#eaf4fb; border:1px solid #bee3f8; border-radius:3px; font-size:0.83rem; color:#2c5282;">
+      <span>💡 自動車重量税の正確な金額は国土交通省の照会サービスで確認できます。</span>
+      <a href="https://www.nextmvtt.mlit.go.jp/nextmvtt-web/nextmvttshokai/init" target="_blank"
+        style="flex-shrink:0; padding:5px 12px; background:#2980b9; color:#fff; border-radius:3px; text-decoration:none; font-weight:700; font-size:0.82rem; white-space:nowrap;">
+        🔍 国交省で確認する
+      </a>
+      ${vin ? `<span style="color:#555; font-size:0.8rem;">車台番号：<strong>${vin}</strong>　をコピーして入力してください</span>` : ''}
+    </div>
+    <div style="border:1px solid var(--line); border-radius:3px; overflow:hidden;">
+      <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; padding:8px 12px; background:#f0f0f0; font-size:0.78rem; color:var(--muted); letter-spacing:.06em;">
+        <div>項目名</div><div>備考</div><div style="text-align:right;">金額（円）</div>
+      </div>
+      ${legalItems.map((item, i) => `
+        <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; padding:9px 12px; border-bottom:1px solid var(--line); align-items:center; background:#fff;">
+          <div style="font-size:.9rem; font-weight:500;">${item.name} <span class="required-badge">法定</span></div>
+          <div style="font-size:.82rem; color:var(--muted);">${item.note}</div>
+          <div style="text-align:right;">
+            <input type="number" value="${item.amount}" style="width:110px; text-align:right; border:1px solid var(--line); padding:4px 6px; border-radius:2px; font-size:.9rem;"
+              onchange="legalItems[${i}].amount=parseInt(this.value)||0; updateTotals()">
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ── Render service items ──
+function renderServiceItems() {
+  const el = document.getElementById('service-items');
+  el.innerHTML = serviceItems.map((item, i) => `
+    <div class="item-row" id="item-${i}">
+      <div>
+        <input type="text" value="${item.name}" onchange="serviceItems[${i}].name=this.value; updateTotals()">
+      </div>
+      <div>
+        <input type="number" value="${item.qty}" min="1" style="width:60px;"
+          onchange="serviceItems[${i}].qty=parseInt(this.value)||1; updateTotals(); rerenderAmount(${i})">
+      </div>
+      <div>
+        <input type="number" value="${item.unit}" onchange="serviceItems[${i}].unit=parseInt(this.value)||0; updateTotals(); rerenderAmount(${i})">
+      </div>
+      <div class="amount-display" id="amt-${i}">¥${(item.qty * item.unit).toLocaleString()}</div>
+      <button class="btn-del" onclick="deleteItem(${i})">削除</button>
+    </div>
+  `).join('');
+  // fix: re-render doesn't have delete col in header; adjust grid
+}
+
+function rerenderAmount(i) {
+  const el = document.getElementById(`amt-${i}`);
+  if (el) el.textContent = `¥${(serviceItems[i].qty * serviceItems[i].unit).toLocaleString()}`;
+}
+
+// ── Add / Delete ──
+function addItem() {
+  serviceItems.push({ name: '新しい項目', qty: 1, unit: 0 });
+  renderServiceItems();
+  updateTotals();
+}
+
+function deleteItem(i) {
+  serviceItems.splice(i, 1);
+  renderServiceItems();
+  updateTotals();
+}
+
+// ── Totals ──
+function updateTotals() {
+  const legalTotal = legalItems.reduce((s, i) => s + (parseInt(i.amount) || 0), 0);
+  const serviceSubtotal = serviceItems.reduce((s, i) => s + ((parseInt(i.qty) || 0) * (parseInt(i.unit) || 0)), 0);
+  const taxAmt = Math.floor(serviceSubtotal * 0.1);
+  const grand = legalTotal + serviceSubtotal + taxAmt;
+
+  document.getElementById('legal-total').textContent = `¥${legalTotal.toLocaleString()}`;
+  document.getElementById('service-total').textContent = `¥${serviceSubtotal.toLocaleString()}`;
+  document.getElementById('tax-amount').textContent = `¥${taxAmt.toLocaleString()}`;
+  document.getElementById('grand-total').textContent = `¥${grand.toLocaleString()}`;
+}
+
+// ── PDF Export: 印刷用HTMLを別ウィンドウで開いて出力 ──
+async function exportPDF() {
+  const vin      = document.getElementById('vin').value || '—';
+  const nenshi   = document.getElementById('nenshi').value || '—';
+  const carname  = document.getElementById('carname').value || '—';
+  const exp      = document.getElementById('current_exp').value || '—';
+  const mDate    = document.getElementById('mitsumori_date').value || '—';
+  const customer = document.getElementById('customer').value || '—';
+  const tanto    = document.getElementById('tanto').value || '—';
+  const note     = document.getElementById('note').value || '';
+
+  const juryoEl  = document.getElementById('juryo');
+  const juryoLabel = juryoEl.options[juryoEl.selectedIndex].text;
+  const ecoEl    = document.getElementById('ecocar');
+  const ecoLabel = ecoEl.options[ecoEl.selectedIndex].text;
+  const nenreiLabel = { normal:'13年未満', old13:'13〜17年(重課)', old18:'18年以上(重課)' }[getNenrei()];
+
+  // 法定費用
+  const legalTotal = legalItems.reduce((s,i) => s + (parseInt(i.amount)||0), 0);
+  const legalRows = legalItems.map(item => `
+    <tr>
+      <td>${item.name}</td>
+      <td class="note-cell">${item.note}</td>
+      <td class="amount">¥${(parseInt(item.amount)||0).toLocaleString()}</td>
+    </tr>`).join('');
+
+  // 整備費用
+  const svcTotal = serviceItems.reduce((s,i) => s + ((parseInt(i.qty)||0)*(parseInt(i.unit)||0)), 0);
+  const svcRows = serviceItems.map(item => {
+    const qty = parseInt(item.qty)||1;
+    const unit = parseInt(item.unit)||0;
+    return `
+    <tr>
+      <td>${item.name}</td>
+      <td class="center">${qty}</td>
+      <td class="amount">¥${unit.toLocaleString()}</td>
+      <td class="amount">¥${(qty*unit).toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+
+  const taxAmt = Math.floor(svcTotal * 0.1);
+  const grand  = legalTotal + svcTotal + taxAmt;
+
+  const noteHtml = note ? `
+    <div class="note-box">
+      <div class="note-title">備　考</div>
+      <div class="note-body">${note.replace(/\n/g,'<br>')}</div>
+    </div>` : '';
+
+  const html = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>車検見積書</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap');
+  @page { size: A4; margin: 12mm 14mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 10pt;
+    color: #1a1a2e;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ── ヘッダー ── */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 10mm;
+    padding-bottom: 4mm;
+    border-bottom: 2.5pt solid #1a1a2e;
+  }
+  .doc-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 22pt;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: #1a1a2e;
+    line-height: 1;
+  }
+  .doc-title span { color: #c0392b; }
+  .doc-meta { text-align: right; font-size: 8.5pt; color: #555; line-height: 2; }
+  .doc-meta strong { color: #1a1a2e; font-size: 10pt; }
+
+  /* ── お客様 ── */
+  .customer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 6mm;
+  }
+  .customer-name {
+    font-size: 15pt;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-bottom: 1pt solid #1a1a2e;
+    padding-bottom: 1mm;
+    min-width: 80mm;
+  }
+  .customer-name .suffix { font-size: 10pt; font-weight: 400; margin-left: 3mm; }
+  .issue-info { font-size: 8pt; color: #666; text-align: right; line-height: 1.8; }
+
+  /* ── 車両情報ボックス ── */
+  .car-box {
+    background: #f4f1ec;
+    border-left: 4pt solid #1a1a2e;
+    padding: 3.5mm 5mm;
+    margin-bottom: 7mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5mm 8mm;
+    font-size: 9pt;
+  }
+  .car-box .field { display: flex; gap: 2mm; }
+  .car-box .label { color: #888; min-width: 20mm; }
+  .car-box .value { font-weight: 500; color: #1a1a2e; }
+
+  /* ── セクションヘッダー ── */
+  .section-head {
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2.5mm 4mm;
+    margin-bottom: 0;
+  }
+  .section-head.blue { background: #2471a3; }
+
+  /* ── テーブル共通 ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 5mm;
+    font-size: 9pt;
+  }
+  thead th {
+    background: #f0f0f0;
+    font-weight: 500;
+    padding: 2mm 3mm;
+    border-bottom: 1pt solid #ccc;
+    color: #555;
+    font-size: 8pt;
+    letter-spacing: 0.05em;
+  }
+  tbody tr { border-bottom: 0.5pt solid #e0e0e0; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  tbody td { padding: 2.5mm 3mm; vertical-align: middle; }
+  .note-cell { font-size: 8pt; color: #888; }
+  .center { text-align: center; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  /* ── 合計エリア ── */
+  .totals-wrap {
+    margin-left: auto;
+    width: 88mm;
+    margin-bottom: 7mm;
+  }
+  .totals-sub {
+    border: 0.5pt solid #ddd;
+    border-radius: 2pt;
+    overflow: hidden;
+    margin-bottom: 3mm;
+  }
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2mm 4mm;
+    font-size: 9pt;
+    border-bottom: 0.5pt solid #eee;
+    color: #555;
+  }
+  .total-row:last-child { border: none; }
+  .total-row .val { font-weight: 500; color: #1a1a2e; }
+  .grand-box {
+    background: #1a1a2e;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3.5mm 5mm;
+    border-radius: 2pt;
+  }
+  .grand-box .label { font-size: 11pt; font-weight: 700; letter-spacing: 0.1em; }
+  .grand-box .value { font-size: 16pt; font-weight: 700; color: #f0d060; letter-spacing: 0.02em; }
+
+  /* ── 備考 ── */
+  .note-box {
+    border: 0.5pt solid #ddd;
+    border-radius: 2pt;
+    overflow: hidden;
+    margin-bottom: 7mm;
+  }
+  .note-title {
+    background: #f0f0f0;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #555;
+    padding: 1.5mm 4mm;
+    letter-spacing: 0.1em;
+    border-bottom: 0.5pt solid #ddd;
+  }
+  .note-body { padding: 3mm 4mm; font-size: 8.5pt; line-height: 1.7; color: #444; }
+
+  /* ── フッター ── */
+  .doc-footer {
+    border-top: 0.5pt solid #ccc;
+    padding-top: 3mm;
+    font-size: 7.5pt;
+    color: #aaa;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ── 角印エリア ── */
+  .stamp-area {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4mm;
+    margin-bottom: 5mm;
+  }
+  .stamp-cell {
+    text-align: center;
+    font-size: 7pt;
+    color: #888;
+  }
+  .stamp-box {
+    width: 14mm; height: 14mm;
+    border: 0.7pt solid #bbb;
+    border-radius: 1pt;
+    margin-top: 1mm;
+  }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="doc-header">
+  <div>
+    <div class="doc-title">車検<span>見積書</span></div>
+  </div>
+  <div class="doc-meta">
+    見積日　<strong>${mDate}</strong><br>
+    担当者　<strong>${tanto || '—'}</strong>
+  </div>
+</div>
+
+<!-- お客様名 -->
+<div class="customer-row">
+  <div>
+    <div style="font-size:8pt; color:#888; margin-bottom:1mm;">お客様名</div>
+    <div class="customer-name">${customer}<span class="suffix">様</span></div>
+  </div>
+  <div class="stamp-area" style="margin-bottom:0;">
+    <div class="stamp-cell">確認<div class="stamp-box"></div></div>
+    <div class="stamp-cell">承認<div class="stamp-box"></div></div>
+    <div class="stamp-cell">担当<div class="stamp-box"></div></div>
+  </div>
+</div>
+
+<!-- 車両情報 -->
+<div class="car-box">
+  <div class="field"><span class="label">車　名</span><span class="value">${carname}</span></div>
+  <div class="field"><span class="label">車体番号</span><span class="value">${vin}</span></div>
+  <div class="field"><span class="label">初年度登録</span><span class="value">${nenshi}</span></div>
+  <div class="field"><span class="label">車両重量</span><span class="value">${juryoLabel}　${nenreiLabel}</span></div>
+  <div class="field"><span class="label">エコカー</span><span class="value">${ecoLabel}</span></div>
+  <div class="field"><span class="label">車検満了日</span><span class="value">${exp}</span></div>
+</div>
+
+<!-- 法定費用 -->
+<div class="section-head">法　定　費　用（固定）</div>
+<table>
+  <thead>
+    <tr>
+      <th style="text-align:left; width:55%;">項　目</th>
+      <th style="text-align:left; width:25%;">備　考</th>
+      <th style="text-align:right; width:20%;">金　額</th>
+    </tr>
+  </thead>
+  <tbody>${legalRows}</tbody>
+</table>
+
+<!-- 整備費用 -->
+<div class="section-head blue">車　検　整　備　費　用（税別）</div>
+<table>
+  <thead>
+    <tr>
+      <th style="text-align:left; width:52%;">項　目</th>
+      <th style="text-align:center; width:8%;">数量</th>
+      <th style="text-align:right; width:20%;">単　価</th>
+      <th style="text-align:right; width:20%;">金　額</th>
+    </tr>
+  </thead>
+  <tbody>${svcRows}</tbody>
+</table>
+
+<!-- 合計 -->
+<div class="totals-wrap">
+  <div class="totals-sub">
+    <div class="total-row"><span>法定費用 合計</span><span class="val">¥${legalTotal.toLocaleString()}</span></div>
+    <div class="total-row"><span>整備費用 小計（税別）</span><span class="val">¥${svcTotal.toLocaleString()}</span></div>
+    <div class="total-row"><span>消費税（10%）</span><span class="val">¥${taxAmt.toLocaleString()}</span></div>
+  </div>
+  <div class="grand-box">
+    <span class="label">お見積総額</span>
+    <span class="value">¥${grand.toLocaleString()}</span>
+  </div>
+</div>
+
+${noteHtml}
+
+<!-- フッター -->
+<div class="doc-footer">
+  <span>※ 本見積書の有効期限は発行日より30日間です。</span>
+  <span>※ 実際の費用は点検結果により変動する場合があります。</span>
+</div>
+
+<script>
+  window.onload = () => {
+    window.print();
+  };
+<\/script>
+</body>
+</html>`;
+
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  showToast('印刷ダイアログを開きました！');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function resetAll() {
+  if (!confirm('入力内容をすべてリセットしますか？')) return;
+  document.getElementById('vin').value = '';
+  document.getElementById('nenshi').value = '';
+  document.getElementById('carname').value = '';
+  document.getElementById('customer').value = '';
+  document.getElementById('tanto').value = '';
+  document.getElementById('note').value = '';
+  document.getElementById('estimate-section').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
